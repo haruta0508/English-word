@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英単語クイズ</title>
+<style>
+:root{--ink:#243247;--muted:#718096;--paper:#fffdf8;--line:#dce3ec;--blue:#4776a8;--blue2:#eaf2fb;--green:#25845b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px 14px;display:flex;align-items:center;justify-content:center;color:var(--ink);background:#edf1f5;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+.app{width:min(100%,460px);min-height:min(780px,calc(100vh - 40px));padding:30px 24px 24px;background:var(--paper);border:1px solid #e4e8ed;border-radius:28px;box-shadow:0 14px 40px #24324718;display:flex;flex-direction:column;align-items:center}
+.topbar{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:22px}
+h1{margin:5px 0 0;font-size:clamp(21px,5.5vw,27px);letter-spacing:.1em;font-weight:800;white-space:nowrap}
+.mode-switch{display:flex;flex-direction:column;align-items:flex-end;gap:5px;color:var(--muted);font-size:11px;white-space:nowrap}
+select{max-width:160px;padding:8px;border:1px solid #cbd5e1;border-radius:9px;background:#f7f9fc;color:#34465b;font-size:12px;font-weight:700}
+.tag{align-self:flex-start;margin:0 0 8px;padding:5px 11px;border-radius:999px;background:#eef1f5;color:#52647a;font-size:12px;font-weight:800;letter-spacing:.08em}
+.prompt{width:100%;min-height:175px;padding:24px 17px;display:flex;align-items:center;justify-content:center;text-align:center;border:2px solid var(--ink);border-radius:18px;background:#fff;font-size:clamp(23px,6vw,30px);line-height:1.55;font-weight:750;overflow-wrap:anywhere}
+.prompt.english{font-size:clamp(25px,6vw,34px);letter-spacing:.015em}
+.progress{margin:13px 0 0;color:var(--muted);font-size:13px}
+.answer-area{width:100%;min-height:116px;margin:24px 0 16px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border-radius:15px;background:#f1f5f9;border:1px solid #e0e7ef;text-align:center}
+.answer-label{font-size:11px;color:var(--muted);font-weight:800;letter-spacing:.12em}
+.answer{font-size:clamp(23px,6vw,29px);font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+.answer.hidden{color:#9aa7b6;font-size:18px;font-weight:600}
+.hint{min-height:22px;margin:0 0 14px;color:#58718d;font-size:13px;text-align:center;line-height:1.6}
+.buttons{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:12px;padding:14px 10px;font-size:14px;font-weight:800;cursor:pointer;transition:transform .08s,opacity .15s}
+button:active{transform:translateY(1px)}
+.primary{grid-column:1/-1;background:var(--blue);color:#fff;padding:16px}
+.secondary{background:var(--blue2);color:#355b82}
+.next{background:#e7f3ec;color:#246746}
+.footer{margin-top:auto;padding-top:24px;color:#8491a1;font-size:11px;text-align:center;line-height:1.7}
+.counter{margin-top:13px;color:#8a96a5;font-size:11px}
+@media(max-height:720px){.app{min-height:auto;padding-top:22px}.prompt{min-height:130px}.answer-area{min-height:90px;margin:17px 0 10px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="topbar">
+    <h1>英単語クイズ</h1>
+    <label class="mode-switch">出題モード
+      <select id="mode">
+        <option value="en">英単語 → 日本語</option>
+        <option value="ja">日本語 → 英単語</option>
+      </select>
+    </label>
+  </div>
+  <div class="tag" id="category">中学英語・入試対策</div>
+  <div class="prompt" id="prompt">読み込み中…</div>
+  <div class="progress" id="progress"></div>
+  <section class="answer-area">
+    <div class="answer-label">ANSWER</div>
+    <div class="answer hidden" id="answer">ボタンを押して答えを表示</div>
+  </section>
+  <div class="hint" id="hint" aria-live="polite"></div>
+  <div class="buttons">
+    <button class="secondary" id="prev">← 前へ</button>
+    <button class="secondary" id="hintBtn">ヒント</button>
+    <button class="primary" id="answerBtn">答えを見る</button>
+    <button class="secondary" id="shuffleBtn">順番をシャッフル</button>
+    <button class="next" id="next">次へ →</button>
+  </div>
+  <div class="counter">収録語数：277語（重複を除く）</div>
+  <div class="footer">高校入試にも役立つ語句を中心に収録<br>← → キーで移動 ／ Enter・Spaceで答え・次へ ／ Hでヒント</div>
+</main>
+<script>
+const words = [{"en": "achieve", "ja": "達成する"}, {"en": "admit", "ja": "認める"}, {"en": "affect", "ja": "影響を与える"}, {"en": "afford", "ja": "〜する余裕がある"}, {"en": "allow", "ja": "許す、可能にする"}, {"en": "announce", "ja": "発表する"}, {"en": "appear", "ja": "現れる"}, {"en": "apply", "ja": "申し込む、当てはまる"}, {"en": "argue", "ja": "議論する"}, {"en": "avoid", "ja": "避ける"}, {"en": "believe", "ja": "信じる"}, {"en": "belong", "ja": "所属している"}, {"en": "borrow", "ja": "借りる"}, {"en": "cause", "ja": "引き起こす"}, {"en": "celebrate", "ja": "祝う"}, {"en": "compare", "ja": "比較する"}, {"en": "complain", "ja": "不平を言う"}, {"en": "complete", "ja": "完成させる"}, {"en": "connect", "ja": "つなぐ"}, {"en": "consider", "ja": "よく考える"}, {"en": "contain", "ja": "含む"}, {"en": "continue", "ja": "続ける"}, {"en": "create", "ja": "創造する"}, {"en": "decide", "ja": "決める"}, {"en": "depend", "ja": "〜次第である"}, {"en": "describe", "ja": "説明する、描写する"}, {"en": "develop", "ja": "発達する、発展させる"}, {"en": "discover", "ja": "発見する"}, {"en": "discuss", "ja": "話し合う"}, {"en": "divide", "ja": "分ける"}, {"en": "encourage", "ja": "励ます"}, {"en": "enjoy", "ja": "楽しむ"}, {"en": "enter", "ja": "入る"}, {"en": "environment", "ja": "環境"}, {"en": "especially", "ja": "特に"}, {"en": "experience", "ja": "経験"}, {"en": "explain", "ja": "説明する"}, {"en": "express", "ja": "表現する"}, {"en": "fail", "ja": "失敗する"}, {"en": "familiar", "ja": "よく知られた"}, {"en": "foreign", "ja": "外国の"}, {"en": "forgive", "ja": "許す"}, {"en": "freedom", "ja": "自由"}, {"en": "gather", "ja": "集める、集まる"}, {"en": "government", "ja": "政府"}, {"en": "happen", "ja": "起こる"}, {"en": "however", "ja": "しかしながら"}, {"en": "imagine", "ja": "想像する"}, {"en": "improve", "ja": "改善する、上達する"}, {"en": "include", "ja": "含む"}, {"en": "increase", "ja": "増える、増やす"}, {"en": "information", "ja": "情報"}, {"en": "instead", "ja": "その代わりに"}, {"en": "introduce", "ja": "紹介する"}, {"en": "invent", "ja": "発明する"}, {"en": "invite", "ja": "招待する"}, {"en": "journey", "ja": "旅行、旅"}, {"en": "knowledge", "ja": "知識"}, {"en": "language", "ja": "言語"}, {"en": "lend", "ja": "貸す"}, {"en": "local", "ja": "地元の"}, {"en": "manage", "ja": "何とかやり遂げる、管理する"}, {"en": "meaning", "ja": "意味"}, {"en": "mention", "ja": "言及する"}, {"en": "natural", "ja": "自然の"}, {"en": "necessary", "ja": "必要な"}, {"en": "notice", "ja": "気づく、通知"}, {"en": "opinion", "ja": "意見"}, {"en": "opportunity", "ja": "機会"}, {"en": "organize", "ja": "組織する、整理する"}, {"en": "particular", "ja": "特定の"}, {"en": "perhaps", "ja": "おそらく"}, {"en": "population", "ja": "人口"}, {"en": "possible", "ja": "可能な"}, {"en": "practice", "ja": "練習する、練習"}, {"en": "prepare", "ja": "準備する"}, {"en": "prevent", "ja": "防ぐ"}, {"en": "probably", "ja": "おそらく"}, {"en": "produce", "ja": "生産する"}, {"en": "protect", "ja": "守る"}, {"en": "provide", "ja": "供給する"}, {"en": "purpose", "ja": "目的"}, {"en": "realize", "ja": "気づく、実現する"}, {"en": "receive", "ja": "受け取る"}, {"en": "recently", "ja": "最近"}, {"en": "recognize", "ja": "認識する"}, {"en": "relationship", "ja": "関係"}, {"en": "remember", "ja": "覚えている"}, {"en": "remain", "ja": "〜のままである"}, {"en": "remove", "ja": "取り除く"}, {"en": "repeat", "ja": "繰り返す"}, {"en": "reply", "ja": "返事をする"}, {"en": "research", "ja": "研究、調査"}, {"en": "respect", "ja": "尊敬する"}, {"en": "result", "ja": "結果"}, {"en": "return", "ja": "戻る、返す"}, {"en": "save", "ja": "救う、節約する、保存する"}, {"en": "seem", "ja": "〜のように思われる"}, {"en": "share", "ja": "共有する"}, {"en": "similar", "ja": "似ている"}, {"en": "solve", "ja": "解決する"}, {"en": "spend", "ja": "費やす"}, {"en": "suggest", "ja": "提案する"}, {"en": "support", "ja": "支える、支持する"}, {"en": "suppose", "ja": "思う、仮定する"}, {"en": "surprise", "ja": "驚かせる、驚き"}, {"en": "through", "ja": "〜を通して"}, {"en": "tradition", "ja": "伝統"}, {"en": "understand", "ja": "理解する"}, {"en": "unfortunately", "ja": "残念ながら"}, {"en": "usual", "ja": "いつもの"}, {"en": "various", "ja": "さまざまな"}, {"en": "volunteer", "ja": "ボランティア、志願する"}, {"en": "whether", "ja": "〜かどうか"}, {"en": "whole", "ja": "全体の"}, {"en": "wonder", "ja": "不思議に思う"}, {"en": "according to", "ja": "〜によれば"}, {"en": "as a result", "ja": "その結果"}, {"en": "at first", "ja": "初めは"}, {"en": "at least", "ja": "少なくとも"}, {"en": "because of", "ja": "〜のために"}, {"en": "be able to", "ja": "〜することができる"}, {"en": "be interested in", "ja": "〜に興味がある"}, {"en": "be famous for", "ja": "〜で有名である"}, {"en": "be different from", "ja": "〜と異なる"}, {"en": "be good at", "ja": "〜が得意である"}, {"en": "be proud of", "ja": "〜を誇りに思う"}, {"en": "be surprised at", "ja": "〜に驚く"}, {"en": "be used to", "ja": "〜に慣れている"}, {"en": "by the way", "ja": "ところで"}, {"en": "for example", "ja": "例えば"}, {"en": "for the first time", "ja": "初めて"}, {"en": "in fact", "ja": "実際は"}, {"en": "in order to", "ja": "〜するために"}, {"en": "in the future", "ja": "将来"}, {"en": "in the past", "ja": "過去に"}, {"en": "look forward to", "ja": "〜を楽しみに待つ"}, {"en": "make sure", "ja": "確かめる"}, {"en": "more and more", "ja": "ますます"}, {"en": "not only A but also B", "ja": "AだけでなくBも"}, {"en": "on the other hand", "ja": "一方で"}, {"en": "take care of", "ja": "〜の世話をする"}, {"en": "take part in", "ja": "〜に参加する"}, {"en": "talk about", "ja": "〜について話す"}, {"en": "thanks to", "ja": "〜のおかげで"}, {"en": "What kind of", "ja": "どんな種類の"}, {"en": "work hard", "ja": "一生懸命に働く、勉強する"}, {"en": "abroad", "ja": "外国へ、外国で"}, {"en": "actually", "ja": "実際に"}, {"en": "adult", "ja": "大人"}, {"en": "advice", "ja": "助言"}, {"en": "ancient", "ja": "古代の"}, {"en": "artist", "ja": "芸術家"}, {"en": "attention", "ja": "注意"}, {"en": "average", "ja": "平均"}, {"en": "behavior", "ja": "行動"}, {"en": "career", "ja": "職業、経歴"}, {"en": "century", "ja": "世紀"}, {"en": "choice", "ja": "選択"}, {"en": "community", "ja": "地域社会"}, {"en": "culture", "ja": "文化"}, {"en": "decision", "ja": "決定"}, {"en": "degree", "ja": "程度、学位"}, {"en": "detail", "ja": "詳細"}, {"en": "difference", "ja": "違い"}, {"en": "direction", "ja": "方向、道順"}, {"en": "education", "ja": "教育"}, {"en": "effect", "ja": "影響、効果"}, {"en": "effort", "ja": "努力"}, {"en": "energy", "ja": "エネルギー"}, {"en": "event", "ja": "出来事、行事"}, {"en": "fact", "ja": "事実"}, {"en": "feature", "ja": "特徴"}, {"en": "future", "ja": "未来"}, {"en": "goal", "ja": "目標"}, {"en": "habit", "ja": "習慣"}, {"en": "health", "ja": "健康"}, {"en": "history", "ja": "歴史"}, {"en": "human", "ja": "人間"}, {"en": "industry", "ja": "産業"}, {"en": "interest", "ja": "興味"}, {"en": "invention", "ja": "発明"}, {"en": "item", "ja": "品物、項目"}, {"en": "life", "ja": "生活、人生"}, {"en": "machine", "ja": "機械"}, {"en": "material", "ja": "材料、資料"}, {"en": "method", "ja": "方法"}, {"en": "mind", "ja": "心、精神"}, {"en": "nature", "ja": "自然"}, {"en": "news", "ja": "ニュース"}, {"en": "peace", "ja": "平和"}, {"en": "period", "ja": "期間、時代"}, {"en": "planet", "ja": "惑星"}, {"en": "pleasure", "ja": "喜び"}, {"en": "power", "ja": "力、権力"}, {"en": "problem", "ja": "問題"}, {"en": "product", "ja": "製品"}, {"en": "progress", "ja": "進歩"}, {"en": "reason", "ja": "理由"}, {"en": "record", "ja": "記録"}, {"en": "region", "ja": "地域"}, {"en": "rule", "ja": "規則"}, {"en": "science", "ja": "科学"}, {"en": "society", "ja": "社会"}, {"en": "space", "ja": "宇宙、空間"}, {"en": "speech", "ja": "演説、スピーチ"}, {"en": "subject", "ja": "教科、主題"}, {"en": "success", "ja": "成功"}, {"en": "technology", "ja": "科学技術"}, {"en": "temperature", "ja": "気温、温度"}, {"en": "traffic", "ja": "交通"}, {"en": "transportation", "ja": "交通機関"}, {"en": "truth", "ja": "真実"}, {"en": "value", "ja": "価値"}, {"en": "view", "ja": "見方、景色"}, {"en": "waste", "ja": "無駄、浪費"}, {"en": "weather", "ja": "天気"}, {"en": "wise", "ja": "賢い"}, {"en": "wonderful", "ja": "すばらしい"}, {"en": "available", "ja": "利用できる"}, {"en": "basic", "ja": "基本的な"}, {"en": "careful", "ja": "注意深い"}, {"en": "certain", "ja": "確かな、ある"}, {"en": "common", "ja": "一般的な"}, {"en": "convenient", "ja": "便利な"}, {"en": "creative", "ja": "創造的な"}, {"en": "dangerous", "ja": "危険な"}, {"en": "dead", "ja": "死んでいる"}, {"en": "deep", "ja": "深い"}, {"en": "difficult", "ja": "難しい"}, {"en": "direct", "ja": "直接の"}, {"en": "excellent", "ja": "すばらしい"}, {"en": "fair", "ja": "公平な"}, {"en": "fresh", "ja": "新鮮な"}, {"en": "general", "ja": "一般的な"}, {"en": "global", "ja": "地球規模の"}, {"en": "helpful", "ja": "役に立つ"}, {"en": "huge", "ja": "巨大な"}, {"en": "important", "ja": "重要な"}, {"en": "international", "ja": "国際的な"}, {"en": "likely", "ja": "ありそうな"}, {"en": "modern", "ja": "現代の"}, {"en": "patient", "ja": "忍耐強い"}, {"en": "peaceful", "ja": "平和な"}, {"en": "personal", "ja": "個人的な"}, {"en": "popular", "ja": "人気のある"}, {"en": "public", "ja": "公共の"}, {"en": "quiet", "ja": "静かな"}, {"en": "ready", "ja": "準備ができた"}, {"en": "safe", "ja": "安全な"}, {"en": "serious", "ja": "深刻な、真剣な"}, {"en": "simple", "ja": "簡単な、単純な"}, {"en": "special", "ja": "特別な"}, {"en": "successful", "ja": "成功した"}, {"en": "traditional", "ja": "伝統的な"}, {"en": "useful", "ja": "役に立つ"}, {"en": "worried", "ja": "心配している"}, {"en": "although", "ja": "〜だけれども"}, {"en": "among", "ja": "〜の間で"}, {"en": "another", "ja": "もう一つの、別の"}, {"en": "around", "ja": "〜の周りに"}, {"en": "during", "ja": "〜の間に"}, {"en": "either", "ja": "どちらか"}, {"en": "enough", "ja": "十分な"}, {"en": "everywhere", "ja": "至る所に"}, {"en": "finally", "ja": "ついに"}, {"en": "instead of", "ja": "〜の代わりに"}, {"en": "nearly", "ja": "ほとんど"}, {"en": "once", "ja": "一度、かつて"}, {"en": "quite", "ja": "かなり"}, {"en": "rather", "ja": "むしろ"}, {"en": "since", "ja": "〜以来、〜なので"}, {"en": "still", "ja": "まだ、それでも"}, {"en": "though", "ja": "〜だけれども"}, {"en": "toward", "ja": "〜の方へ"}, {"en": "unless", "ja": "〜しない限り"}, {"en": "while", "ja": "〜する間、〜だけれども"}];
+let order = words.map((_,i)=>i);
+let index = 0;
+let revealed = false;
+let hintShown = false;
+const $ = id => document.getElementById(id);
+function current(){return words[order[index]]}
+function promptText(){return $('mode').value==='en'?current().en:current().ja}
+function answerText(){return $('mode').value==='en'?current().ja:current().en}
+function render(){
+  const mode=$('mode').value;
+  $('prompt').textContent=promptText();
+  $('prompt').className='prompt'+(mode==='en'?' english':'');
+  $('category').textContent=mode==='en'?'英単語の意味を答えよう':'日本語に合う英単語を答えよう';
+  $('progress').textContent=`${index+1} / ${order.length}`;
+  $('answer').textContent=revealed?answerText():'ボタンを押して答えを表示';
+  $('answer').classList.toggle('hidden',!revealed);
+  $('answerBtn').textContent=revealed?'答えを表示中':'答えを見る';
+  $('hint').textContent=hintShown?makeHint():'';
+}
+function makeHint(){
+  const w=current();
+  if($('mode').value==='en'){
+    const n=w.en.replace(/[^a-z]/gi,'').length;
+    return `頭文字：${w.en[0].toUpperCase()} ／ 英単語の文字数：約${n}文字`;
+  }
+  const first=w.en[0].toUpperCase();
+  const n=w.en.replace(/[^a-z]/gi,'').length;
+  return `頭文字：${first} ／ 英単語の文字数：約${n}文字`;
+}
+function showAnswer(){
+  if(!revealed){revealed=true;render();}
+}
+function move(delta){
+  index=(index+delta+order.length)%order.length;
+  revealed=false;hintShown=false;render();
+}
+$('mode').addEventListener('change',()=>{revealed=false;hintShown=false;render();});
+$('answerBtn').addEventListener('click',showAnswer);
+$('hintBtn').addEventListener('click',()=>{hintShown=!hintShown;render();});
+$('prev').addEventListener('click',()=>move(-1));
+$('next').addEventListener('click',()=>move(1));
+$('shuffleBtn').addEventListener('click',()=>{
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+  index=0;revealed=false;hintShown=false;render();
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT')return;
+  if(e.key==='ArrowLeft'){e.preventDefault();move(-1);}
+  else if(e.key==='ArrowRight'){e.preventDefault();if(!revealed)showAnswer();else move(1);}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!revealed)showAnswer();else move(1);}
+  else if(e.key.toLowerCase()==='h'){hintShown=!hintShown;render();}
+});
+render();
+</script>
+</body>
+</html>
